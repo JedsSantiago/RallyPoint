@@ -1,11 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useSyncExternalStore } from "react";
+import { useRouter } from "next/navigation";
+import { startTransition, useState, useSyncExternalStore } from "react";
 import CourtPicker from "@/components/booking/CourtPicker";
 import DateStrip from "@/components/booking/DateStrip";
+import GuestForm from "@/components/booking/GuestForm";
+import Summary from "@/components/booking/Summary";
 import Timetable from "@/components/booking/Timetable";
-import { takenRanges } from "@/lib/bookings";
+import { saveBooking, takenRanges } from "@/lib/bookings";
+import type { Guest } from "@/lib/guest";
 import { CLUB } from "@/lib/config";
 import { formatDuration, formatLongDate, formatPeso, formatSlot } from "@/lib/format";
 import { bookableDates, defaultDate, manilaNowMinutes, manilaToday } from "@/lib/manila";
@@ -46,6 +50,8 @@ export default function BookingFlow({ initialCourt }: { initialCourt: string | n
   const [selection, setSelection] = useState<Range | null>(null);
   const [step, setStep] = useState<Step>("pick");
   const [notice, setNotice] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const router = useRouter();
 
   if (!mounted) return <BookingSkeleton />;
 
@@ -66,6 +72,35 @@ export default function BookingFlow({ initialCourt }: { initialCourt: string | n
     setDate(d);
     setCourtId(id);
     setSelection((s) => (id ? reconcileSelection(s, availFor(d, id)) : null));
+  };
+
+  const confirm = (guest: Guest) => {
+    if (!courtId || !selection) return;
+    setSubmitting(true);
+    const res = saveBooking({ courtId, date, ...selection, guest });
+    if (res.ok) {
+      // Next keeps this page alive (hidden) after navigating away and restores its state on return.
+      // Reset in the same transition as the navigation so "Book another court" opens a fresh picker
+      // on the same date and court, without flashing the picker before the confirmation shows.
+      startTransition(() => {
+        router.push(`/book/confirmed?id=${res.booking.id}`);
+        setStep("pick");
+        setSelection(null);
+        setSubmitting(false);
+        setNotice(null);
+      });
+      return;
+    }
+    // Back to the picker; the timetable re-reads availability on this render.
+    setSubmitting(false);
+    setSelection(null);
+    setStep("pick");
+    setNotice(
+      res.error === "taken"
+        ? "Sorry, that time was just booked. Please choose another."
+        : "Something went wrong — please pick your time again.",
+    );
+    window.scrollTo({ top: 0 });
   };
 
   return (
@@ -143,12 +178,33 @@ export default function BookingFlow({ initialCourt }: { initialCourt: string | n
           </div>
         </>
       ) : (
-        <section>
-          {/* Guest details step: built in Task 7. */}
-          <button type="button" onClick={() => setStep("pick")} className="text-sm text-olive underline">
-            Change
-          </button>
-        </section>
+        court &&
+        selection && (
+          <section>
+            <div className="rounded-2xl border border-line bg-paper px-4 py-3">
+              <div className="flex items-center justify-between">
+                <h2 className="font-semibold">Your booking</h2>
+                <button type="button" onClick={() => setStep("pick")} className="text-sm font-medium text-olive underline">
+                  Change
+                </button>
+              </div>
+              <Summary courtName={court.name} date={date} start={selection.start} end={selection.end} />
+            </div>
+
+            <h2 className="mb-3 mt-8 font-semibold">Your details</h2>
+            <GuestForm onSubmit={confirm} submitting={submitting} />
+
+            <button
+              type="submit"
+              form="guest-form"
+              disabled={submitting}
+              className="mt-6 min-h-12 w-full rounded-full bg-olive px-6 font-semibold text-paper transition disabled:opacity-40"
+            >
+              Confirm booking · {formatPeso(priceCentavos(length))}
+            </button>
+            <p className="mt-3 text-center text-xs text-muted">Demo — no payment is taken.</p>
+          </section>
+        )
       )}
     </main>
   );
