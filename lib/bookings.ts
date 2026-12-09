@@ -1,5 +1,6 @@
 import { CLUB } from './config'
 import type { Guest } from './guest'
+import { bookableDates, manilaNowMinutes, manilaToday } from './manila'
 import { durationOptions, overlaps, priceCentavos, type Range } from './slots'
 
 export type Booking = Range & { id: string; courtId: string; date: string; guest: Guest; priceCentavos: number; createdAt: string }
@@ -43,10 +44,14 @@ const newId = () => 'PB-' + Array.from(crypto.getRandomValues(new Uint8Array(3))
 export function saveBooking(
   input: Range & { courtId: string; date: string; guest: Guest },
   store: KV = globalThis.localStorage,
+  now: Date = new Date(),
 ): { ok: true; booking: Booking } | { ok: false; error: 'taken' | 'invalid' } {
   const { courtId, date, start, end, guest } = input
   const valid =
     CLUB.courts.some(c => c.id === courtId) &&
+    bookableDates(now).includes(date) &&
+    (date !== manilaToday(now) || start >= manilaNowMinutes(now)) && // no hours that already started
+
     (start - CLUB.openMinute) % CLUB.slotMinutes === 0 &&
     start >= CLUB.openMinute &&
     end <= CLUB.closeMinute &&

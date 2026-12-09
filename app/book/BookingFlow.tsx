@@ -36,26 +36,44 @@ export function BookingSkeleton() {
   );
 }
 
-const noSubscribe = () => () => {};
+
+// Minute clock. Next keeps this page alive (hidden) between visits; React re-reads the clock when the page is
+// shown again and every 15s while visible, so "today" and past hours stay current. 0 on the server = not mounted.
+const subscribeClock = (tick: () => void) => {
+  const t = setInterval(tick, 15_000);
+  return () => clearInterval(t);
+};
+const currentMinute = () => Math.floor(Date.now() / 60_000);
+const validCourt = (id: string | null) => (CLUB.courts.some((c) => c.id === id) ? id : null);
 
 export default function BookingFlow({ initialCourt }: { initialCourt: string | null }) {
-  // The clock and localStorage only exist in the browser: render a skeleton on the server and during
-  // hydration, then the real page. useState initialisers run again in the browser, so `now` is the visitor's clock.
-  const mounted = useSyncExternalStore(noSubscribe, () => true, () => false);
-  const [now] = useState(() => new Date());
-  const [date, setDate] = useState(() => defaultDate(now));
-  const [courtId, setCourtId] = useState<string | null>(
-    CLUB.courts.some((c) => c.id === initialCourt) ? initialCourt : null,
-  );
-  const [selection, setSelection] = useState<Range | null>(null);
+  // The clock and localStorage only exist in the browser: skeleton on the server and during hydration.
+  const minute = useSyncExternalStore(subscribeClock, currentMinute, () => 0);
+  const [pickedDate, setDate] = useState<string | null>(null);
+  const [courtId, setCourtId] = useState<string | null>(validCourt(initialCourt));
+  const [courtParam, setCourtParam] = useState(initialCourt);
+  const [picked, setSelection] = useState<Range | null>(null);
   const [step, setStep] = useState<Step>("pick");
   const [notice, setNotice] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const router = useRouter();
 
-  if (!mounted) return <BookingSkeleton />;
+  // Because the page is kept alive, a new ?court= (e.g. another "Book this court" link) arrives as a prop change.
+  if (initialCourt !== courtParam) {
+    setCourtParam(initialCourt);
+    if (validCourt(initialCourt)) {
+      setCourtId(initialCourt);
+      setSelection(null);
+      setStep("pick");
+    }
+  }
 
+  if (!minute) return <BookingSkeleton />;
+
+  const now = new Date(minute * 60_000);
   const today = manilaToday(now);
+  const dates = bookableDates(now);
+  const date = pickedDate && dates.includes(pickedDate) ? pickedDate : defaultDate(now);
   const availFor = (d: string, id: string): Avail => ({
     taken: takenRanges(d, id),
     nowMinute: d === today ? manilaNowMinutes(now) : null,
@@ -64,6 +82,8 @@ export default function BookingFlow({ initialCourt }: { initialCourt: string | n
     CLUB.courts.map((c) => [c.id, timetableRows({ ...availFor(date, c.id), selection: null })]),
   );
   const avail = courtId ? availFor(date, courtId) : null;
+  // Re-checked every render: an hour can start, or another tab can book it, while the page is open or hidden.
+  const selection = avail ? reconcileSelection(picked, avail) : null;
   const rows = avail ? timetableRows({ ...avail, selection }) : [];
   const court = CLUB.courts.find((c) => c.id === courtId);
   const length = selection ? selection.end - selection.start : 0;
@@ -118,11 +138,11 @@ export default function BookingFlow({ initialCourt }: { initialCourt: string | n
         </p>
       )}
 
-      {step === "pick" ? (
+      {step === "pick" || !court || !selection ? (
         <>
           <section>
             <Heading n={1}>Pick a date</Heading>
-            <DateStrip dates={bookableDates(now)} today={today} value={date} onChange={(d) => changeDayOrCourt(d, courtId)} />
+            <DateStrip dates={dates} today={today} value={date} onChange={(d) => changeDayOrCourt(d, courtId)} />
           </section>
 
           <section className="mt-8">
@@ -178,33 +198,30 @@ export default function BookingFlow({ initialCourt }: { initialCourt: string | n
           </div>
         </>
       ) : (
-        court &&
-        selection && (
-          <section>
-            <div className="rounded-2xl border border-line bg-paper px-4 py-3">
-              <div className="flex items-center justify-between">
-                <h2 className="font-semibold">Your booking</h2>
-                <button type="button" onClick={() => setStep("pick")} className="text-sm font-medium text-olive underline">
-                  Change
-                </button>
-              </div>
-              <Summary courtName={court.name} date={date} start={selection.start} end={selection.end} />
+        <section>
+          <div className="rounded-2xl border border-line bg-paper px-4 py-3">
+            <div className="flex items-center justify-between">
+              <h2 className="font-semibold">Your booking</h2>
+              <button type="button" onClick={() => setStep("pick")} className="text-sm font-medium text-olive underline">
+                Change
+              </button>
             </div>
+            <Summary courtName={court.name} date={date} start={selection.start} end={selection.end} />
+          </div>
 
-            <h2 className="mb-3 mt-8 font-semibold">Your details</h2>
-            <GuestForm onSubmit={confirm} submitting={submitting} />
+          <h2 className="mb-3 mt-8 font-semibold">Your details</h2>
+          <GuestForm onSubmit={confirm} submitting={submitting} />
 
-            <button
-              type="submit"
-              form="guest-form"
-              disabled={submitting}
-              className="mt-6 min-h-12 w-full rounded-full bg-olive px-6 font-semibold text-paper transition disabled:opacity-40"
-            >
-              Confirm booking · {formatPeso(priceCentavos(length))}
-            </button>
-            <p className="mt-3 text-center text-xs text-muted">Demo — no payment is taken.</p>
-          </section>
-        )
+          <button
+            type="submit"
+            form="guest-form"
+            disabled={submitting}
+            className="mt-6 min-h-12 w-full rounded-full bg-olive px-6 font-semibold text-paper transition disabled:opacity-40"
+          >
+            Confirm booking · {formatPeso(priceCentavos(length))}
+          </button>
+          <p className="mt-3 text-center text-xs text-muted">Demo — no payment is taken.</p>
+        </section>
       )}
     </main>
   );
