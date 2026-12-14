@@ -26,3 +26,8 @@ it('labels dates relative to Manila today', () => {
   expect(formatDateLabel('2026-12-11', '2026-12-09')).toEqual({ day: 'Fri', date: 'Dec 11' })
   expect(formatLongDate('2026-12-11')).toBe('Friday, Dec 11')
 })
+it('formats a short date for the booking summary bar', async () => {
+  const { formatShortDate } = await import('../lib/format')
+  expect(formatShortDate('2026-12-11')).toBe('Fri, Dec 11')
+  expect(formatShortDate('2027-01-01')).toBe('Fri, Jan 1')
+})

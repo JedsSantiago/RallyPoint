@@ -43,3 +43,7 @@ export function formatDateLabel(date: string, today: string): { day: string; dat
 
 /** "Friday, Dec 11" */
 export const formatLongDate = (date: string): string => longDate.format(utc(date))
+
+const shortDate2 = fmt({ weekday: 'short', month: 'short', day: 'numeric' })
+/** "Fri, Dec 11" */
+export const formatShortDate = (date: string): string => shortDate2.format(utc(date))

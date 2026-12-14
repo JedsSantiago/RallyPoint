@@ -7,34 +7,34 @@ type Props = { rows: Row[]; onTap(hourStart: number): void; emptyText: string | 
 
 const style: Record<RowStatus, string> = {
   free: "bg-paper text-ink hover:bg-sand",
-  selected: "bg-olive text-paper font-semibold",
-  booked: "bg-clay/25 text-clay line-through",
-  past: "bg-line/60 text-muted",
+  selected: "bg-olive font-semibold text-paper",
+  booked: "bg-clay text-paper",
+  past: "bg-line/50 text-muted",
 };
 
-/** Hour-by-hour timetable. Each row shows only its time; state is colour (+ line-through for booked). */
+/** Hour-by-hour timetable. Each row shows only its time; its state is its colour (and its aria-label). */
 export default function Timetable({ rows, onTap, emptyText }: Props) {
   return (
     <div>
-      <p className="text-sm text-muted">Tap a start time, then a later time to book up to 3 hours.</p>
-      <div className="mt-2 flex gap-4 text-xs text-muted" aria-hidden="true">
-        <span className="flex items-center gap-1.5"><i className="size-3 rounded-sm border border-line bg-paper" />Free</span>
-        <span className="flex items-center gap-1.5"><i className="size-3 rounded-sm bg-clay/25" />Booked</span>
-        <span className="flex items-center gap-1.5"><i className="size-3 rounded-sm bg-olive" />Selected</span>
+      <p className="text-[15px] leading-snug text-muted lg:text-[13px]">Tap a start time, then a later time to book up to 3 hours.</p>
+      <div className="mt-3 flex gap-4 text-[13px] text-muted lg:text-[12px]" aria-hidden="true">
+        <span className="flex items-center gap-1.5"><i className="size-[11px] rounded-[3px] border border-muted/45 bg-paper" />Free</span>
+        <span className="flex items-center gap-1.5"><i className="size-[11px] rounded-[3px] bg-clay" />Booked</span>
+        <span className="flex items-center gap-1.5"><i className="size-[11px] rounded-[3px] bg-olive" />Selected</span>
       </div>
-      <ul className="mt-3 divide-y divide-line overflow-hidden rounded-2xl border border-line">
+      <ul aria-label="Hours" className="mt-4 overflow-hidden rounded-[20px] border border-line lg:mt-3 lg:rounded-[18px]">
         {rows.map((r) => {
           const slot = formatSlot(r.start, r.end);
           const tappable = r.status === "free" || r.status === "selected";
           return (
-            <li key={r.start}>
+            <li key={r.start} className="border-t border-line first:border-t-0">
               <button
                 type="button"
                 disabled={!tappable}
                 aria-pressed={r.status === "selected"}
                 aria-label={`${slot}, ${r.status}`}
                 onClick={() => onTap(r.start)}
-                className={`block min-h-12 w-full px-4 text-left transition disabled:cursor-not-allowed ${style[r.status]}`}
+                className={`flex h-[53px] w-full items-center justify-center text-[16px] transition disabled:cursor-not-allowed lg:h-12 lg:text-[15px] ${style[r.status]}`}
               >
                 {slot}
               </button>

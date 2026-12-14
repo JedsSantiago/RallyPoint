@@ -3,39 +3,24 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { startTransition, useState, useSyncExternalStore } from "react";
+import BookingCard from "@/components/booking/BookingCard";
 import CourtPicker from "@/components/booking/CourtPicker";
 import DateStrip from "@/components/booking/DateStrip";
 import GuestForm from "@/components/booking/GuestForm";
-import Summary from "@/components/booking/Summary";
+import BookingSkeleton from "@/components/booking/Skeleton";
 import Timetable from "@/components/booking/Timetable";
+import { ArrowLeft, ArrowRight } from "@/components/icons";
+import Logo from "@/components/Logo";
 import { saveBooking, takenRanges } from "@/lib/bookings";
-import type { Guest } from "@/lib/guest";
 import { CLUB } from "@/lib/config";
-import { formatDuration, formatLongDate, formatPeso, formatSlot } from "@/lib/format";
+import { formatDuration, formatPeso, formatShortDate, formatSlot } from "@/lib/format";
+import type { Guest } from "@/lib/guest";
 import { bookableDates, defaultDate, manilaNowMinutes, manilaToday } from "@/lib/manila";
 import { priceCentavos, reconcileSelection, tapHour, timetableRows, type Avail, type Range } from "@/lib/slots";
 
+export { BookingSkeleton };
+
 type Step = "pick" | "details";
-
-function Heading({ n, children }: { n: number; children: React.ReactNode }) {
-  return (
-    <h2 className="mb-3 flex items-center gap-2 font-semibold">
-      <span className="flex size-6 items-center justify-center rounded-full bg-ink text-xs text-paper">{n}</span>
-      {children}
-    </h2>
-  );
-}
-
-export function BookingSkeleton() {
-  return (
-    <main className="mx-auto max-w-2xl px-4 py-6" aria-busy="true">
-      <div className="h-6 w-32 animate-pulse rounded bg-line" />
-      <div className="mt-6 h-14 animate-pulse rounded-2xl bg-line" />
-      <div className="mt-6 h-40 animate-pulse rounded-2xl bg-line" />
-    </main>
-  );
-}
-
 
 // Minute clock. Next keeps this page alive (hidden) between visits; React re-reads the clock when the page is
 // shown again and every 15s while visible, so "today" and past hours stay current. 0 on the server = not mounted.
@@ -45,6 +30,15 @@ const subscribeClock = (tick: () => void) => {
 };
 const currentMinute = () => Math.floor(Date.now() / 60_000);
 const validCourt = (id: string | null) => (CLUB.courts.some((c) => c.id === id) ? id : null);
+
+function StepHeading({ n, children }: { n: string; children: React.ReactNode }) {
+  return (
+    <h2 className="mb-4 flex items-baseline gap-2.5 text-[16px] font-semibold lg:mb-[18px] lg:text-[15px]">
+      <span className="font-serif text-[18px] font-normal italic text-muted">{n}</span>
+      {children}
+    </h2>
+  );
+}
 
 export default function BookingFlow({ initialCourt }: { initialCourt: string | null }) {
   // The clock and localStorage only exist in the browser: skeleton on the server and during hydration.
@@ -78,20 +72,27 @@ export default function BookingFlow({ initialCourt }: { initialCourt: string | n
     taken: takenRanges(d, id),
     nowMinute: d === today ? manilaNowMinutes(now) : null,
   });
-  const courtRows = Object.fromEntries(
-    CLUB.courts.map((c) => [c.id, timetableRows({ ...availFor(date, c.id), selection: null })]),
-  );
   const avail = courtId ? availFor(date, courtId) : null;
   // Re-checked every render: an hour can start, or another tab can book it, while the page is open or hidden.
   const selection = avail ? reconcileSelection(picked, avail) : null;
   const rows = avail ? timetableRows({ ...avail, selection }) : [];
+  const courtRows = Object.fromEntries(
+    CLUB.courts.map((c) => [c.id, timetableRows({ ...availFor(date, c.id), selection: c.id === courtId ? selection : null })]),
+  );
   const court = CLUB.courts.find((c) => c.id === courtId);
   const length = selection ? selection.end - selection.start : 0;
+  const price = formatPeso(priceCentavos(length));
 
   const changeDayOrCourt = (d: string, id: string | null) => {
     setDate(d);
     setCourtId(id);
     setSelection((s) => (id ? reconcileSelection(s, availFor(d, id)) : null));
+  };
+
+  const toDetails = () => {
+    setNotice(null);
+    setStep("details");
+    window.scrollTo({ top: 0 });
   };
 
   const confirm = (guest: Guest) => {
@@ -123,12 +124,26 @@ export default function BookingFlow({ initialCourt }: { initialCourt: string | n
     window.scrollTo({ top: 0 });
   };
 
+  const continueButton = (extra: string) => (
+    <button
+      type="button"
+      disabled={!court || !selection}
+      onClick={toDetails}
+      className={`inline-flex items-center justify-center gap-2.5 rounded-full bg-olive font-semibold text-paper transition hover:bg-olive-deep disabled:opacity-40 ${extra}`}
+    >
+      Continue <ArrowRight className="size-[18px]" />
+    </button>
+  );
+
   return (
-    <main className="mx-auto max-w-2xl px-4 pb-36">
-      <header className="flex items-center py-5">
-        <Link href="/" className="font-semibold tracking-tight">
-          <span aria-hidden="true">← </span>
-          {CLUB.name}
+    <main className="mx-auto w-full max-w-[1200px] px-5 pb-40 lg:px-6 lg:pb-24">
+      <header className="flex h-16 items-center justify-between lg:h-[84px]">
+        <Link href="/" className="flex items-center gap-2.5">
+          <ArrowLeft className="size-[18px] lg:hidden" />
+          <Logo className="text-[20px] lg:text-[26px]" ballClassName="hidden size-5 lg:block" />
+        </Link>
+        <Link href="/" className="hidden items-center gap-2 text-[15px] hover:text-olive lg:flex">
+          <ArrowLeft className="size-4" /> Back to home
         </Link>
       </header>
 
@@ -140,88 +155,96 @@ export default function BookingFlow({ initialCourt }: { initialCourt: string | n
 
       {step === "pick" || !court || !selection ? (
         <>
-          <section>
-            <Heading n={1}>Pick a date</Heading>
+          <div className="mt-1 flex items-end justify-between lg:mt-4">
+            <h1 className="font-serif text-[38px] leading-none tracking-[-0.02em] lg:text-[60px]">Book a court</h1>
+            <p className="hidden pb-1 text-[15px] text-muted lg:block">
+              {formatPeso(priceCentavos(60))} per court, per hour · {CLUB.minMinutes / 60} to {CLUB.maxMinutes / 60} hours
+            </p>
+          </div>
+
+          <section className="mt-8 lg:mt-10">
+            <StepHeading n="01">Pick a date</StepHeading>
             <DateStrip dates={dates} today={today} value={date} onChange={(d) => changeDayOrCourt(d, courtId)} />
           </section>
 
-          <section className="mt-8">
-            <Heading n={2}>Pick a court</Heading>
-            <CourtPicker courts={CLUB.courts} rows={courtRows} value={courtId} onChange={(id) => changeDayOrCourt(date, id)} />
-          </section>
+          <div className="mt-9 lg:mt-8 lg:grid lg:grid-cols-3 lg:items-start lg:gap-x-[33px]">
+            <section>
+              <StepHeading n="02">Pick a court</StepHeading>
+              <CourtPicker courts={CLUB.courts} rows={courtRows} value={courtId} onChange={(id) => changeDayOrCourt(date, id)} />
+            </section>
 
-          <section className="mt-8">
-            <Heading n={3}>Pick your time</Heading>
-            {avail ? (
-              <Timetable
-                rows={rows}
-                onTap={(h) => setSelection(tapHour(selection, h, avail))}
-                emptyText={
-                  rows.some((r) => r.status === "free" || r.status === "selected")
-                    ? null
-                    : "No free hours left on this court. Try another court or another day."
-                }
-              />
-            ) : (
-              <p className="rounded-2xl border border-dashed border-line bg-paper px-4 py-6 text-center text-muted">
-                Pick a court to see its timetable.
-              </p>
-            )}
-          </section>
+            <section className="mt-9 lg:mt-0">
+              <StepHeading n="03">Pick your time</StepHeading>
+              {avail ? (
+                <Timetable
+                  rows={rows}
+                  onTap={(h) => setSelection(tapHour(selection, h, avail))}
+                  emptyText={
+                    rows.some((r) => r.status === "free" || r.status === "selected")
+                      ? null
+                      : "No free hours left on this court. Try another court or another day."
+                  }
+                />
+              ) : (
+                <p className="rounded-[20px] border border-dashed border-muted/40 bg-paper px-4 py-8 text-center text-muted">
+                  Pick a court to see its timetable.
+                </p>
+              )}
+            </section>
 
-          <div className="fixed inset-x-0 bottom-0 border-t border-line bg-paper">
-            <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-3">
+            <aside className="hidden lg:block">
+              <h2 className="mb-[18px] text-[15px] font-semibold">Your booking</h2>
+              <BookingCard courtName={court?.name ?? null} date={date} selection={selection} mode="aside">
+                {continueButton("mt-5 h-14 w-full text-[16px]")}
+              </BookingCard>
+            </aside>
+          </div>
+
+          {/* Phone: sticky summary bar */}
+          <div className="fixed inset-x-0 bottom-0 border-t border-line bg-paper lg:hidden">
+            <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-3 px-5 py-3">
               {court && selection ? (
-                <div className="min-w-0 text-sm">
-                  <p className="truncate text-muted">
-                    {court.name} · {formatLongDate(date)}
+                <div className="min-w-0">
+                  <p className="truncate text-[14px] text-muted">
+                    {court.name} · {formatShortDate(date)} · {formatDuration(length)}
                   </p>
-                  <p className="font-semibold">
-                    {formatSlot(selection.start, selection.end)} · {formatDuration(length)} · {formatPeso(priceCentavos(length))}
+                  <p className="text-[17px] font-semibold">
+                    {formatSlot(selection.start, selection.end)} · {price}
                   </p>
                 </div>
               ) : (
                 <p className="text-sm text-muted">Tap a time to start</p>
               )}
-              <button
-                type="button"
-                disabled={!court || !selection}
-                onClick={() => {
-                  setNotice(null);
-                  setStep("details");
-                }}
-                className="min-h-11 shrink-0 rounded-full bg-olive px-5 font-semibold text-paper transition disabled:opacity-40"
-              >
-                Continue <span aria-hidden="true">→</span>
-              </button>
+              {continueButton("h-[47px] shrink-0 px-5 text-[17px]")}
             </div>
           </div>
         </>
       ) : (
-        <section>
-          <div className="rounded-2xl border border-line bg-paper px-4 py-3">
-            <div className="flex items-center justify-between">
-              <h2 className="font-semibold">Your booking</h2>
-              <button type="button" onClick={() => setStep("pick")} className="text-sm font-medium text-olive underline">
-                Change
-              </button>
-            </div>
-            <Summary courtName={court.name} date={date} start={selection.start} end={selection.end} />
+        <div className="lg:mt-6 lg:grid lg:grid-cols-[1fr_339px] lg:items-start lg:gap-x-12">
+          <div className="lg:col-start-2 lg:row-start-1">
+            <h1 className="mb-5 mt-1 font-serif text-[38px] leading-none tracking-[-0.02em] lg:hidden">Your booking</h1>
+            <BookingCard courtName={court.name} date={date} selection={selection} mode="details" onChange={() => setStep("pick")} />
           </div>
 
-          <h2 className="mb-3 mt-8 font-semibold">Your details</h2>
-          <GuestForm onSubmit={confirm} submitting={submitting} />
-
-          <button
-            type="submit"
-            form="guest-form"
-            disabled={submitting}
-            className="mt-6 min-h-12 w-full rounded-full bg-olive px-6 font-semibold text-paper transition disabled:opacity-40"
-          >
-            Confirm booking · {formatPeso(priceCentavos(length))}
-          </button>
-          <p className="mt-3 text-center text-xs text-muted">Demo — no payment is taken.</p>
-        </section>
+          <section className="mt-11 lg:col-start-1 lg:row-start-1 lg:mt-0">
+            <button type="button" onClick={() => setStep("pick")} className="hidden min-h-11 items-center gap-2 text-[14px] font-semibold text-olive lg:flex">
+              <ArrowLeft className="size-4" /> Change time
+            </button>
+            <h2 className="font-serif text-[28px] leading-none tracking-[-0.02em] lg:mt-3 lg:text-[56px]">Your details</h2>
+            <GuestForm onSubmit={confirm} submitting={submitting} />
+            <div className="mt-7 lg:mt-8 lg:flex lg:items-center lg:gap-5">
+              <button
+                type="submit"
+                form="guest-form"
+                disabled={submitting}
+                className="h-14 w-full rounded-full bg-olive px-[30px] text-[18px] font-semibold text-paper transition hover:bg-olive-deep disabled:opacity-40 lg:w-auto lg:text-[17px]"
+              >
+                Confirm booking · {price}
+              </button>
+              <p className="mt-3 text-center text-[14px] text-muted lg:mt-0 lg:text-left lg:text-[13px]">Demo — no payment is taken.</p>
+            </div>
+          </section>
+        </div>
       )}
     </main>
   );

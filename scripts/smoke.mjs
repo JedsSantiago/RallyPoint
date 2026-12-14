@@ -29,6 +29,7 @@ const PAGE_SETUP = `(() => {
     court: async (n) => { [...document.querySelectorAll('[aria-label=Court] button')].find((b) => b.offsetParent && b.innerText.startsWith(n)).click(); await T.wait() },
     pressedCourt: () => [...document.querySelectorAll('[aria-label=Court] [aria-pressed=true]')].find((b) => b.offsetParent)?.innerText.split('\\n')[0],
     click: async (text) => { [...document.querySelectorAll('a, button')].find((e) => e.offsetParent && e.textContent.trim().startsWith(text)).click(); await T.wait(300) },
+    home: async () => { [...document.querySelectorAll('a[href="/"]')].find((a) => a.offsetParent).click(); await T.wait(300) },
     bar: () => [...document.querySelectorAll('.fixed')].find((e) => e.getClientRects().length)?.innerText ?? '', // fixed elements have no offsetParent
     fill: (id, v) => { const el = document.getElementById(id); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, v); el.dispatchEvent(new Event('input', { bubbles: true })) },
   };
@@ -91,7 +92,7 @@ try {
     await waitFor(pickerReady)
     const pick = await js(`await T.pickDate(1); await T.court('Court 1'); const s = T.status();
       const i = s.findIndex((x, k) => x === 'free' && s[k + 1] === 'free'); await T.tap(i); await T.tap(i + 1); return { i, bar: T.bar() }`)
-    check('2. two neighbouring hours → 2 hrs · ₱1,200', /· 2 hrs · ₱1,200/.test(pick.bar), pick)
+    check('2. two neighbouring hours → 2 hrs · ₱1,200', /· 2 hrs/.test(pick.bar) && pick.bar.includes('₱1,200'), pick)
     check('   picker fits 375px', (await js('return document.documentElement.scrollWidth')) <= 375)
 
     const errors = await js(`await T.click('Continue'); await T.click('Confirm booking'); return [...document.querySelectorAll('[id$=-error]')].map((p) => p.textContent)`)
@@ -100,7 +101,7 @@ try {
     await js(`T.fill('name', 'Ana Cruz'); T.fill('mobile', '0917 123 4567'); T.fill('email', 'ana@example.com'); await T.wait(); await T.click('Confirm booking')`)
     await waitFor(`location.pathname === '/book/confirmed' && document.querySelector('h1')`)
     const done = await js(`return document.querySelector('main:not([hidden])').innerText`)
-    check('4. confirmation shows a PB- reference and ₱1,200', /You're booked!/.test(done) && /PB-[0-9A-F]{6}/.test(done) && done.includes('₱1,200'), done)
+    check('4. confirmation shows a PB- reference and ₱1,200', /You[’']re booked!/.test(done) && /PB-[0-9A-F]{6}/.test(done) && done.includes('₱1,200'), done)
 
     await js(`await T.click('Book another court')`)
     await waitFor(pickerReady)
@@ -122,7 +123,7 @@ try {
     await js(`document.querySelector('a[href="/book?court=c1"]').click()`)
     await waitFor(pickerReady)
     const first = await js('return T.pressedCourt()')
-    await js(`await T.click('←')`)
+    await js(`await T.home()`)
     await waitFor(`location.pathname === '/'`)
     await js(`await T.wait(300); document.querySelector('a[href="/book?court=c3"]').click()`)
     await waitFor(`location.search === '?court=c3' && ${pickerReady}`)
@@ -137,7 +138,7 @@ try {
     await js(`[...document.querySelectorAll('section a')].find((a) => a.textContent.trim() === 'Book a court').click()`)
     await waitFor(pickerReady)
     const before = await js(`await T.court('Court 1'); return T.status().slice(0, 6)`)
-    await js(`await T.click('←')`)
+    await js(`await T.home()`)
     await waitFor(`location.pathname === '/'`)
     await js(`__clock.add(3 * 3600 * 1000); [...document.querySelectorAll('section a')].find((a) => a.textContent.trim() === 'Book a court').click()`) // now 1:50 PM
     await waitFor(`location.pathname === '/book' && ${pickerReady}`)

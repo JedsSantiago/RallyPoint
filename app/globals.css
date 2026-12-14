@@ -1,13 +1,26 @@
 @import "tailwindcss";
 
-/* The only colours in the app. Swap these hex values to drop in the client's brand. */
+/* The only colours in the app (sampled from the design). Swap these hex values to drop in the client's brand. */
 @theme {
   --color-*: initial; /* ponytail: removes Tailwind's default palette so nothing off-palette can sneak in */
-  --color-sand: #f3ece1;  /* page background */
-  --color-paper: #fffbf4; /* cards, free timetable rows, text on olive */
-  --color-ink: #3b2f27;   /* main text (espresso) */
-  --color-muted: #7a6b5d; /* secondary text, past rows */
-  --color-line: #e3d8c8;  /* borders, dividers, past row fill */
-  --color-olive: #5b6b3a; /* primary: buttons, selected date / court / hours */
-  --color-clay: #9c4128;  /* booked hours, errors */
+  --color-sand: #f2ece0;       /* page background */
+  --color-paper: #fbf6f0;      /* cards, free hours, text on olive */
+  --color-ink: #221a13;        /* main text */
+  --color-muted: #5f554a;      /* secondary text */
+  --color-line: #ddd4c7;       /* borders, dividers */
+  --color-olive: #4a5a33;      /* brand: buttons, selected, hero */
+  --color-olive-deep: #43512d; /* court art frame on a selected card */
+  --color-clay: #a3432a;       /* booked hours */
+  --color-court: #57683c;      /* court art: playing area */
+  --color-kitchen: #627548;    /* court art: non-volley zone */
+  --color-linen: #e2d7c5;      /* court art on light cards, free mini-bar cells */
+  --color-linen-deep: #d7cbb3; /* court art kitchen on light cards */
+  --color-ball: #d8b747;       /* the pickleball */
+  --color-cream: #ecd68f;      /* italic accent on olive */
+}
+
+@theme inline {
+  --font-serif: var(--font-fraunces);
+  --font-sans: var(--font-instrument);
+  --font-mono: var(--font-geist-mono);
 }
