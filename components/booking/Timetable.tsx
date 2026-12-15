@@ -16,7 +16,7 @@ const style: Record<RowStatus, string> = {
 export default function Timetable({ rows, onTap, emptyText }: Props) {
   return (
     <div>
-      <p className="text-[15px] leading-snug text-muted lg:text-[13px]">Tap a start time, then a later time to book up to 3 hours.</p>
+      <p className="text-[15px] leading-snug text-muted lg:text-[13px]">Tap a start time, then an end time. Tap a selected hour to remove it.</p>
       <div className="mt-3 flex gap-4 text-[13px] text-muted lg:text-[12px]" aria-hidden="true">
         <span className="flex items-center gap-1.5"><i className="size-[11px] rounded-[3px] border border-muted/45 bg-paper" />Free</span>
         <span className="flex items-center gap-1.5"><i className="size-[11px] rounded-[3px] bg-clay" />Booked</span>

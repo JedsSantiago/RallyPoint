@@ -158,7 +158,7 @@ export default function BookingFlow({ initialCourt }: { initialCourt: string | n
           <div className="mt-1 flex items-end justify-between lg:mt-4">
             <h1 className="font-serif text-[38px] leading-none tracking-[-0.02em] lg:text-[60px]">Book a court</h1>
             <p className="hidden pb-1 text-[15px] text-muted lg:block">
-              {formatPeso(priceCentavos(60))} per court, per hour · {CLUB.minMinutes / 60} to {CLUB.maxMinutes / 60} hours
+              {formatPeso(priceCentavos(60))} per court, per hour · 1 hour minimum
             </p>
           </div>
 

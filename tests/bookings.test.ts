@@ -40,8 +40,15 @@ it('refuses invalid ranges and courts', () => {
   const s = mem()
   expect(saveBooking({ courtId: 'c1', date, start: 420, end: 480, guest }, s, NOW)).toEqual({ ok: false, error: 'invalid' })   // before open
   expect(saveBooking({ courtId: 'c1', date, start: 1380, end: 1500, guest }, s, NOW)).toEqual({ ok: false, error: 'invalid' }) // past midnight
-  expect(saveBooking({ courtId: 'c1', date, start: 480, end: 720, guest }, s, NOW)).toEqual({ ok: false, error: 'invalid' })   // 4 hrs
+  expect(saveBooking({ courtId: 'c1', date, start: 480, end: 510, guest }, s, NOW)).toEqual({ ok: false, error: 'invalid' })   // half an hour
+  expect(saveBooking({ courtId: 'c1', date, start: 540, end: 540, guest }, s, NOW)).toEqual({ ok: false, error: 'invalid' })   // empty
   expect(saveBooking({ courtId: 'c9', date, start: 480, end: 540, guest }, s, NOW)).toEqual({ ok: false, error: 'invalid' })
+})
+it('accepts bookings longer than 3 hours', () => {
+  const [d, c] = bookableDates(NOW).slice(1).flatMap(x => CLUB.courts.map(k => [x, k.id] as const)).find(([x, k]) => !seedTaken(x, k).some(r => r.start < 780))!
+  const res = saveBooking({ courtId: c, date: d, start: 480, end: 780, guest }, mem(), NOW) // 8 AM–1 PM, 5 hrs
+  if (!res.ok) throw new Error(res.error)
+  expect(res.booking.priceCentavos).toBe(300000)
 })
 it('survives corrupt storage', () => {
   const s = mem(); s.setItem('pb-poc-bookings', 'not json')

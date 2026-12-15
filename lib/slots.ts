@@ -7,13 +7,6 @@ export type Avail = { taken: Range[]; nowMinute: number | null }
 export type RowStatus = 'past' | 'booked' | 'selected' | 'free'
 export type Row = { start: number; end: number; status: RowStatus }
 
-/** Allowed booking lengths in minutes: [60, 120, 180]. */
-export function durationOptions(): number[] {
-  const out: number[] = []
-  for (let m = CLUB.minMinutes; m <= CLUB.maxMinutes; m += CLUB.slotMinutes) out.push(m)
-  return out
-}
-
 export const overlaps = (a: Range, b: Range): boolean => a.start < b.end && b.start < a.end
 
 const slotAt = (start: number): Range => ({ start, end: start + CLUB.slotMinutes })
@@ -41,16 +34,22 @@ export function timetableRows({ taken, nowMinute, selection }: Avail & { selecti
 
 /**
  * What the selection becomes when the player taps the hour starting at hourStart:
- * first tap picks that hour; a later tap stretches to it (if the stretch is free and ≤ max length),
- * otherwise starts over there; tapping a selected hour clears; booked/past taps change nothing.
+ * first tap picks that hour; a later tap stretches to it (if the stretch is free), otherwise starts over there;
+ * tapping a selected hour removes it; booked/past taps change nothing.
  */
 export function tapHour(selection: Range | null, hourStart: number, a: Avail): Range | null {
   const tapped = slotAt(hourStart)
   if (!isFree(tapped, a)) return selection
-  if (selection && overlaps(tapped, selection)) return null
+  if (selection && overlaps(tapped, selection)) {
+    // A booking is one unbroken block, so a middle hour also takes the hours between it and the nearer end (ties keep the earlier part).
+    const before = tapped.start - selection.start
+    const after = selection.end - tapped.end
+    if (before === 0 && after === 0) return null
+    return after <= before ? { start: selection.start, end: tapped.start } : { start: tapped.end, end: selection.end }
+  }
   if (selection) {
     const stretched = { start: Math.min(selection.start, tapped.start), end: Math.max(selection.end, tapped.end) }
-    if (stretched.end - stretched.start <= CLUB.maxMinutes && isFree(stretched, a)) return stretched
+    if (isFree(stretched, a)) return stretched
   }
   return tapped
 }

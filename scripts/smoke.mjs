@@ -1,4 +1,4 @@
-// Opt-in browser smoke test: runs the brief's demo script plus two navigation regressions in headless Chrome.
+// Opt-in browser smoke test: runs the brief's demo script plus a few regressions in headless Chrome.
 // Needs a running build and Chrome; no npm dependencies (Chrome DevTools Protocol over Node's built-in WebSocket).
 //   npm run build && npm start        (in one terminal)
 //   npm run smoke                     (in another)
@@ -116,6 +116,23 @@ try {
       await T.click('Confirm booking');
       return { notice: document.querySelector('main:not([hidden]) [role=status]')?.textContent, row: T.status()[k] }`)
     check('6. hour taken meanwhile → back to picker with notice', race.notice === 'Sorry, that time was just booked. Please choose another.' && race.row === 'booked', race)
+  })
+
+  await scenario('long booking, trimmed one hour at a time', async () => {
+    await go('/')
+    await js(`[...document.querySelectorAll('section a')].find((a) => a.textContent.trim() === 'Book a court').click()`)
+    await waitFor(pickerReady)
+    const r = await js(`let i = -1
+      for (let d = 1; d < 8 && i < 0; d++) for (const c of ['Court 1', 'Court 2', 'Court 3', 'Court 4']) {
+        await T.pickDate(d); await T.court(c)
+        i = T.status().findIndex((_, k, s) => s.slice(k, k + 5).length === 5 && s.slice(k, k + 5).every((x) => x === 'free'))
+        if (i >= 0) break
+      }
+      await T.tap(i); await T.tap(i + 4); const five = T.bar()
+      await T.tap(i + 4); const four = T.bar()
+      await T.tap(i); return { i, five, four, three: T.bar(), status: T.status().slice(i, i + 5) }`)
+    check('5 hours in a row → 5 hrs · ₱3,000', /· 5 hrs/.test(r.five) && r.five.includes('₱3,000'), r)
+    check('tapping the last, then the first selected hour removes one hour each', /· 4 hrs/.test(r.four) && /· 3 hrs/.test(r.three) && r.status.join() === 'free,selected,selected,selected,free', r)
   })
 
   await scenario('court link on a second visit', async () => {

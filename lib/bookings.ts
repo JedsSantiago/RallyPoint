@@ -1,7 +1,7 @@
 import { CLUB } from './config'
 import type { Guest } from './guest'
 import { bookableDates, manilaNowMinutes, manilaToday } from './manila'
-import { durationOptions, overlaps, priceCentavos, type Range } from './slots'
+import { overlaps, priceCentavos, type Range } from './slots'
 
 export type Booking = Range & { id: string; courtId: string; date: string; guest: Guest; priceCentavos: number; createdAt: string }
 export type KV = Pick<Storage, 'getItem' | 'setItem'>
@@ -55,7 +55,8 @@ export function saveBooking(
     (start - CLUB.openMinute) % CLUB.slotMinutes === 0 &&
     start >= CLUB.openMinute &&
     end <= CLUB.closeMinute &&
-    durationOptions().includes(end - start)
+    end - start >= CLUB.minMinutes &&
+    (end - start) % CLUB.slotMinutes === 0
   if (!valid) return { ok: false, error: 'invalid' }
   if (takenRanges(date, courtId, store).some(t => overlaps(t, { start, end }))) return { ok: false, error: 'taken' }
 

@@ -11,9 +11,8 @@ const hours = `${formatTime(CLUB.openMinute)} – ${formatTime(CLUB.closeMinute)
 const shortHours = "8 AM – 12 AM"; // ponytail: hand-written short form of CLUB hours for the eyebrow
 
 const faqs = [
-  { q: "How long can I book?", a: `${CLUB.minMinutes / 60} to ${CLUB.maxMinutes / 60} hours per booking.` },
+  { q: "How long can I book?", a: "As many hours as you like, from 1 hour up to the whole day." },
   { q: "How far ahead can I book?", a: `Up to ${CLUB.bookingWindowDays} days.` },
-  { q: "How do I pay?", a: "GCash, Maya, QR Ph or card through PayMongo. (This demo does not take payment.)" },
   { q: "Can I cancel?", a: "Cancellation policy to be confirmed by the club." },
 ];
 
@@ -116,7 +115,7 @@ export default function Home() {
           <h2 className={h2}>The courts</h2>
           <p className="text-[14px] text-muted lg:hidden">{hourly} / hour each</p>
           <p className="hidden max-w-[380px] text-[15px] leading-[1.6] text-muted lg:block">
-            {hourly} per court, per hour. Book any court for {CLUB.minMinutes / 60} to {CLUB.maxMinutes / 60} hours, up to{" "}
+            {hourly} per court, per hour. Book any court for as many hours as you like, up to{" "}
             {CLUB.bookingWindowDays} days ahead.
           </p>
         </div>

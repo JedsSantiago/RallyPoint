@@ -4,8 +4,7 @@ export const CLUB = {
   openMinute: 8 * 60, // 8:00 AM
   closeMinute: 24 * 60, // 12:00 AM (midnight)
   slotMinutes: 60,
-  minMinutes: 60,
-  maxMinutes: 180,
+  minMinutes: 60, // no maximum: players can book as many free hours in a row as they like
   bookingWindowDays: 30,
   rateCentavosPerHour: 60_000, // ₱600
   courts: [
