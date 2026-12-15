@@ -27,9 +27,9 @@
 
 /* Page loader (components/PageLoader.tsx): a full-screen rally on first load and after every page change.
    It shows for --loader-hold, then disappears at once (no fade) and stops catching clicks.
-   3.3s ends the rally on the right player's far shot; lower it for snappier page changes. */
+   Lower it for snappier page changes. */
 .page-loader {
-  --loader-hold: 3.3s;
+  --loader-hold: 2.8s;
   animation: page-loader-out 0s var(--loader-hold) forwards;
 }
 @keyframes page-loader-out {
