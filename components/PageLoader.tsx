@@ -7,7 +7,7 @@ import { CLUB } from "@/lib/config";
 /**
  * Full-screen rally shown on first load and after every page change.
  * It lives in the root layout, which stays mounted across navigations. Keying it by pathname remounts it on each
- * route change, and the remount restarts its CSS timer (.page-loader in globals.css): play the rally, then fade out.
+ * route change, and the remount restarts its CSS timer (.page-loader in globals.css): play the rally, then disappear.
  * No JavaScript timers, so it still fades away if scripts are slow or fail.
  */
 export default function PageLoader() {

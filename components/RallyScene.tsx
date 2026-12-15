@@ -46,9 +46,18 @@ export default function RallyScene({ className = "" }: { className?: string }) {
         </g>
       </g>
 
-      <Player shirt="fill-clay" cap="fill-olive" arm="rally-arm-a" />
-      <g transform="translate(360 0) scale(-1 1)">
-        <Player shirt="fill-olive" cap="fill-clay" arm="rally-arm-b" />
+      {/* players run (rally-move-*) and hop (rally-hop-*) to where the next ball will be */}
+      <g className="rally-move-a">
+        <g className="rally-hop-a">
+          <Player shirt="fill-clay" cap="fill-olive" arm="rally-arm-a" />
+        </g>
+      </g>
+      <g className="rally-move-b">
+        <g className="rally-hop-b">
+          <g transform="translate(360 0) scale(-1 1)">
+            <Player shirt="fill-olive" cap="fill-clay" arm="rally-arm-b" />
+          </g>
+        </g>
       </g>
 
       {/* net, edge on */}
