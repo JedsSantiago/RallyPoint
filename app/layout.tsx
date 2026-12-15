@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Fraunces, Geist_Mono, Instrument_Sans } from "next/font/google";
+import PageLoader from "@/components/PageLoader";
 import { CLUB } from "@/lib/config";
 import "./globals.css";
 
@@ -15,7 +16,10 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${fraunces.variable} ${instrument.variable} ${geistMono.variable} h-full antialiased`}>
-      <body className="min-h-full bg-sand font-sans text-ink">{children}</body>
+      <body className="min-h-full bg-sand font-sans text-ink">
+        {children}
+        <PageLoader />
+      </body>
     </html>
   );
 }

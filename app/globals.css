@@ -24,3 +24,73 @@
   --font-sans: var(--font-instrument);
   --font-mono: var(--font-geist-mono);
 }
+
+/* Page loader (components/PageLoader.tsx): a full-screen rally on first load and after every page change.
+   It holds for --loader-hold, then fades out and stops catching clicks. Lower the hold for snappier page changes. */
+.page-loader {
+  --loader-hold: 1.6s;
+  animation: page-loader-out 0.35s ease-in var(--loader-hold) forwards;
+}
+@keyframes page-loader-out {
+  to { opacity: 0; visibility: hidden; }
+}
+
+/* Rally scene (components/RallyScene.tsx), one 2.2s loop: the left player hits at 0%, the ball peaks, bounces on the
+   right side at 33.9%, the right player hits at 50%, then the same back. x moves at a steady speed; y eases out going
+   up and in coming down, so each flight is a parabola. The plain transforms are the still frame for reduced motion. */
+.rally-ball-x, .rally-shadow-x { transform: translateX(152px); animation: rally-ball-x 2.2s linear infinite; }
+.rally-ball-y { transform: translateY(70px); animation: rally-ball-y 2.2s infinite; }
+.rally-shadow { transform: scale(0.42); opacity: 0.12; animation: rally-shadow 2.2s infinite; }
+.rally-arm-a { transform: rotate(-50deg); animation: rally-arm-a 2.2s infinite; }
+.rally-arm-b { transform: rotate(12deg); animation: rally-arm-b 2.2s infinite; }
+
+@keyframes rally-ball-x {
+  0% { transform: translateX(106px); }
+  13.1% { transform: translateX(152px); }
+  33.9% { transform: translateX(226px); }
+  50% { transform: translateX(254px); }
+  63.1% { transform: translateX(208px); }
+  83.9% { transform: translateX(134px); }
+  100% { transform: translateX(106px); }
+}
+@keyframes rally-ball-y {
+  0% { transform: translateY(104px); animation-timing-function: cubic-bezier(0.5, 1, 0.89, 1); }
+  13.1% { transform: translateY(70px); animation-timing-function: cubic-bezier(0.11, 0, 0.5, 0); }
+  33.9% { transform: translateY(155.5px); animation-timing-function: cubic-bezier(0.5, 1, 0.89, 1); }
+  50% { transform: translateY(104px); animation-timing-function: cubic-bezier(0.5, 1, 0.89, 1); }
+  63.1% { transform: translateY(70px); animation-timing-function: cubic-bezier(0.11, 0, 0.5, 0); }
+  83.9% { transform: translateY(155.5px); animation-timing-function: cubic-bezier(0.5, 1, 0.89, 1); }
+  100% { transform: translateY(104px); }
+}
+@keyframes rally-shadow {
+  0% { transform: scale(0.62); opacity: 0.22; animation-timing-function: cubic-bezier(0.5, 1, 0.89, 1); }
+  13.1% { transform: scale(0.42); opacity: 0.12; animation-timing-function: cubic-bezier(0.11, 0, 0.5, 0); }
+  33.9% { transform: scale(1); opacity: 0.32; animation-timing-function: cubic-bezier(0.5, 1, 0.89, 1); }
+  50% { transform: scale(0.62); opacity: 0.22; animation-timing-function: cubic-bezier(0.5, 1, 0.89, 1); }
+  63.1% { transform: scale(0.42); opacity: 0.12; animation-timing-function: cubic-bezier(0.11, 0, 0.5, 0); }
+  83.9% { transform: scale(1); opacity: 0.32; animation-timing-function: cubic-bezier(0.5, 1, 0.89, 1); }
+  100% { transform: scale(0.62); opacity: 0.22; }
+}
+/* paddle arms: backswing low, swing up through the ball, follow through, back to ready */
+@keyframes rally-arm-a {
+  0% { transform: rotate(0deg); animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1); }
+  7% { transform: rotate(-50deg); animation-timing-function: ease-in-out; }
+  20% { transform: rotate(12deg); }
+  82% { transform: rotate(12deg); animation-timing-function: ease-in-out; }
+  93% { transform: rotate(45deg); animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5); }
+  100% { transform: rotate(0deg); }
+}
+@keyframes rally-arm-b {
+  0% { transform: rotate(12deg); }
+  32% { transform: rotate(12deg); animation-timing-function: ease-in-out; }
+  43% { transform: rotate(45deg); animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5); }
+  50% { transform: rotate(0deg); animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1); }
+  57% { transform: rotate(-50deg); animation-timing-function: ease-in-out; }
+  70% { transform: rotate(12deg); }
+  100% { transform: rotate(12deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rally-ball-x, .rally-shadow-x, .rally-ball-y, .rally-shadow, .rally-arm-a, .rally-arm-b { animation: none; }
+  .page-loader { --loader-hold: 0.5s; }
+}
