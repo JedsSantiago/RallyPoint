@@ -29,7 +29,7 @@
    It shows for --loader-hold, then disappears at once (no fade) and stops catching clicks.
    Lower it for snappier page changes. */
 .page-loader {
-  --loader-hold: 2.8s;
+  --loader-hold: 2.3s;
   animation: page-loader-out 0s var(--loader-hold) forwards;
 }
 @keyframes page-loader-out {
