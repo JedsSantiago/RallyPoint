@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { timetableRows, tapHour, reconcileSelection, priceCentavos } from '../lib/slots'
+import { timetableRows, tapHour, reconcileSelection } from '../lib/slots'
 const sixToSeven = [{ start: 1080, end: 1140 }]
 const open = { taken: [], nowMinute: null }
 
@@ -55,4 +55,3 @@ it('drops a selection that is no longer free', () => {
   expect(reconcileSelection({ start: 540, end: 660 }, { taken: [], nowMinute: 600 })).toBeNull()
   expect(reconcileSelection(null, open)).toBeNull()
 })
-it('prices from length, in centavos', () => expect(priceCentavos(120)).toBe(120000))

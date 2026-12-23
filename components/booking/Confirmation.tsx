@@ -8,8 +8,8 @@ import Ticket from "@/components/booking/Ticket";
 import { Check } from "@/components/icons";
 import Logo from "@/components/Logo";
 import { getBooking } from "@/lib/bookings";
-import { CLUB } from "@/lib/config";
 import type { Market } from "@/lib/market";
+import { loadSettings } from "@/lib/settings";
 
 const noSubscribe = () => () => {};
 
@@ -19,8 +19,8 @@ function Details({ m }: { m: Market }) {
   const mounted = useSyncExternalStore(noSubscribe, () => true, () => false);
   if (!mounted) return <BookingSkeleton />;
 
-  const booking = getBooking(id);
-  const court = CLUB.courts.find((c) => c.id === booking?.courtId);
+  const booking = getBooking(id, undefined, m);
+  const court = loadSettings(m).courts.find((c) => c.id === booking?.courtId);
 
   return (
     <main className="mx-auto w-full max-w-[1200px] px-5 pb-16 lg:px-6">
@@ -43,7 +43,7 @@ function Details({ m }: { m: Market }) {
           </div>
 
           <div className="mt-7 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0">
-            <Ticket m={m} courtName={court.name} date={booking.date} start={booking.start} end={booking.end} />
+            <Ticket m={m} courtName={court.name} date={booking.date} start={booking.start} end={booking.end} price={booking.priceCentavos} />
           </div>
 
           <div className="mt-6 lg:col-start-1 lg:row-start-2 lg:mt-6 lg:self-start">

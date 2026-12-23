@@ -1,14 +1,13 @@
+"use client"; // shows the rates, hours and courts saved in the admin demo; the server renders the defaults
+
 import Link from "next/link";
 import CourtArt, { COURT_BALL } from "@/components/CourtArt";
 import { ArrowRight, Mail, Phone, Pin, Plus } from "@/components/icons";
 import Logo from "@/components/Logo";
 import { CLUB } from "@/lib/config";
-import { formatMoney, formatTime } from "@/lib/format";
+import { formatRate, formatTime } from "@/lib/format";
 import type { Market } from "@/lib/market";
-import { priceCentavos } from "@/lib/slots";
-
-const hours = `${formatTime(CLUB.openMinute)} – ${formatTime(CLUB.closeMinute)}`;
-const shortHours = "8 AM – 12 AM"; // ponytail: hand-written short form of CLUB hours for the eyebrow
+import { useDemo } from "@/lib/useDemo";
 
 const faqs = [
   { q: "How long can I book?", a: "As many hours as you like, from 1 hour up to the whole day." },
@@ -27,7 +26,11 @@ const h2 = "font-serif text-[36px] leading-none tracking-[-0.02em] lg:text-[48px
 
 /** The landing page, shared by / (Philippines) and /us. */
 export default function Home({ m }: { m: Market }) {
-  const hourly = formatMoney(priceCentavos(60, m), m);
+  const { s } = useDemo(m);
+  const hourly = formatRate(s, m);
+  const hours = `${formatTime(s.openMinute)} – ${formatTime(s.closeMinute)}`;
+  const shortHours = hours.replaceAll(":00", "");
+  const courts = s.courts.filter((c) => c.open);
   return (
     <main className="mx-auto w-full max-w-[1200px] px-5 pb-10 lg:px-6 lg:pb-12">
       {/* Header */}
@@ -56,7 +59,7 @@ export default function Home({ m }: { m: Market }) {
           Book a pickleball court <em className="text-cream">in about 5&nbsp;minutes.</em>
         </h1>
         <p className="mt-5 text-[15px] leading-[1.5] text-paper/85">
-          Pick a day, pick a court, tap your hours. {CLUB.courts.length} courts, open every day.
+          Pick a day, pick a court, tap your hours. {courts.length} courts, open every day.
         </p>
         <Link href={`${m.base}/book`} className={`${pill} mt-7 h-[51px] bg-paper px-[22px] text-[16px] text-olive hover:bg-sand`}>
           Book a court <ArrowRight className="size-[18px]" />
@@ -71,7 +74,7 @@ export default function Home({ m }: { m: Market }) {
             Book a pickleball court <em className="text-olive">in about 5&nbsp;minutes.</em>
           </h1>
           <p className="mt-6 max-w-[400px] text-[18px] leading-[1.55] text-muted">
-            Pick a day, pick a court, tap your hours. {CLUB.courts.length} courts, open every day.
+            Pick a day, pick a court, tap your hours. {courts.length} courts, open every day.
           </p>
           <div className="mt-9 flex items-center gap-7">
             <Link href={`${m.base}/book`} className={`${pill} h-14 bg-olive px-[26px] text-[16px] text-paper hover:bg-olive-deep`}>
@@ -102,7 +105,7 @@ export default function Home({ m }: { m: Market }) {
         {[
           ["Open daily", hours],
           ["Rate", `${hourly} / court / hour`],
-          ["Courts", `${CLUB.courts.length} courts`],
+          ["Courts", `${courts.length} courts`],
         ].map(([label, value]) => (
           <li key={label} className="flex h-[53px] items-center justify-between border-t border-line first:border-t-0 lg:block lg:h-auto lg:border-t-0">
             <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{label}</p>
@@ -122,7 +125,7 @@ export default function Home({ m }: { m: Market }) {
           </p>
         </div>
         <div className="mt-5 grid grid-cols-2 gap-3 lg:mt-6 lg:grid-cols-4 lg:gap-[22px]">
-          {CLUB.courts.map((c) => (
+          {courts.map((c) => (
             <Link
               key={c.id}
               href={`${m.base}/book?court=${c.id}`}

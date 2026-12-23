@@ -29,7 +29,7 @@ export function bookableDates(now: Date = new Date(), m: Market = PH): string[] 
 }
 
 /** Today, unless no 1-hour booking can still start today. */
-export function defaultDate(now: Date = new Date(), m: Market = PH): string {
+export function defaultDate(now: Date = new Date(), m: Market = PH, closeMinute: number = CLUB.closeMinute): string {
   const today = clubToday(now, m)
-  return clubNowMinutes(now, m) <= CLUB.closeMinute - CLUB.minMinutes ? today : addDays(today, 1)
+  return clubNowMinutes(now, m) <= closeMinute - CLUB.minMinutes ? today : addDays(today, 1)
 }

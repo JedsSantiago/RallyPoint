@@ -2,16 +2,15 @@ import CourtArt from "@/components/CourtArt";
 import { CLUB } from "@/lib/config";
 import { formatDuration, formatLongDate, formatMoney, formatSlot } from "@/lib/format";
 import type { Market } from "@/lib/market";
-import { priceCentavos } from "@/lib/slots";
 
-type Props = { m: Market; courtName: string; date: string; start: number; end: number };
+type Props = { m: Market; courtName: string; date: string; start: number; end: number; price: number };
 
 /** The "court pass": an olive ticket with a perforation and notches. */
-export default function Ticket({ m, courtName, date, start, end }: Props) {
+export default function Ticket({ m, courtName, date, start, end, price }: Props) {
   const facts = [
     ["Time", formatSlot(start, end)],
     ["Length", formatDuration(end - start)],
-    ["Total", formatMoney(priceCentavos(end - start, m), m)],
+    ["Total", formatMoney(price, m)],
   ];
   return (
     <div className="relative rounded-[20px] bg-olive text-paper lg:rounded-[22px]">

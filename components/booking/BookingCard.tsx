@@ -1,13 +1,14 @@
 import CourtArt from "@/components/CourtArt";
 import { formatDuration, formatLongDate, formatMoney, formatSlot } from "@/lib/format";
 import type { Market } from "@/lib/market";
-import { priceCentavos, type Range } from "@/lib/slots";
+import type { Range } from "@/lib/slots";
 
 type Props = {
   m: Market;
   courtName: string | null;
   date: string;
   selection: Range | null;
+  price: number;
   /** "aside": desktop panel beside the timetable. "details": the guest-details step (thumbnail on phones). */
   mode: "aside" | "details";
   onChange?: () => void;
@@ -15,7 +16,7 @@ type Props = {
 };
 
 /** Court art, court and date, then Time / Length / Total. */
-export default function BookingCard({ m, courtName, date, selection, mode, onChange, children }: Props) {
+export default function BookingCard({ m, courtName, date, selection, price, mode, onChange, children }: Props) {
   const length = selection ? selection.end - selection.start : 0;
   const details = mode === "details";
   return (
@@ -53,7 +54,7 @@ export default function BookingCard({ m, courtName, date, selection, mode, onCha
         </div>
         <div className="flex h-[52px] items-center justify-between">
           <dt className="text-muted">Total</dt>
-          <dd className="font-serif text-[26px]">{selection ? formatMoney(priceCentavos(length, m), m) : "—"}</dd>
+          <dd className="font-serif text-[26px]">{selection ? formatMoney(price, m) : "—"}</dd>
         </div>
       </dl>
       {children}

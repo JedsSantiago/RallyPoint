@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { startTransition, useState, useSyncExternalStore } from "react";
+import { startTransition, useState } from "react";
 import BookingCard from "@/components/booking/BookingCard";
 import CourtPicker from "@/components/booking/CourtPicker";
 import DateStrip from "@/components/booking/DateStrip";
@@ -12,25 +12,17 @@ import Timetable from "@/components/booking/Timetable";
 import { ArrowLeft, ArrowRight } from "@/components/icons";
 import Logo from "@/components/Logo";
 import { saveBooking, takenRanges } from "@/lib/bookings";
-import { CLUB } from "@/lib/config";
-import { formatDuration, formatMoney, formatShortDate, formatSlot } from "@/lib/format";
+import { formatDuration, formatMoney, formatRate, formatShortDate, formatSlot } from "@/lib/format";
 import type { Guest } from "@/lib/guest";
 import { bookableDates, clubNowMinutes, clubToday, defaultDate } from "@/lib/clock";
 import type { Market } from "@/lib/market";
-import { priceCentavos, reconcileSelection, tapHour, timetableRows, type Avail, type Range } from "@/lib/slots";
+import { priceFor } from "@/lib/settings";
+import { reconcileSelection, tapHour, timetableRows, type Avail, type Range } from "@/lib/slots";
+import { useDemo } from "@/lib/useDemo";
 
 export { BookingSkeleton };
 
 type Step = "pick" | "details";
-
-// Minute clock. Next keeps this page alive (hidden) between visits; React re-reads the clock when the page is
-// shown again and every 15s while visible, so "today" and past hours stay current. 0 on the server = not mounted.
-const subscribeClock = (tick: () => void) => {
-  const t = setInterval(tick, 15_000);
-  return () => clearInterval(t);
-};
-const currentMinute = () => Math.floor(Date.now() / 60_000);
-const validCourt = (id: string | null) => (CLUB.courts.some((c) => c.id === id) ? id : null);
 
 function StepHeading({ n, children }: { n: string; children: React.ReactNode }) {
   return (
@@ -43,9 +35,9 @@ function StepHeading({ n, children }: { n: string; children: React.ReactNode }) 
 
 export default function BookingFlow({ initialCourt, m }: { initialCourt: string | null; m: Market }) {
   // The clock and localStorage only exist in the browser: skeleton on the server and during hydration.
-  const minute = useSyncExternalStore(subscribeClock, currentMinute, () => 0);
+  const { minute, s: club } = useDemo(m);
   const [pickedDate, setDate] = useState<string | null>(null);
-  const [courtId, setCourtId] = useState<string | null>(validCourt(initialCourt));
+  const [pickedCourt, setCourtId] = useState<string | null>(initialCourt);
   const [courtParam, setCourtParam] = useState(initialCourt);
   const [picked, setSelection] = useState<Range | null>(null);
   const [step, setStep] = useState<Step>("pick");
@@ -56,7 +48,7 @@ export default function BookingFlow({ initialCourt, m }: { initialCourt: string 
   // Because the page is kept alive, a new ?court= (e.g. another "Book this court" link) arrives as a prop change.
   if (initialCourt !== courtParam) {
     setCourtParam(initialCourt);
-    if (validCourt(initialCourt)) {
+    if (initialCourt) {
       setCourtId(initialCourt);
       setSelection(null);
       setStep("pick");
@@ -68,21 +60,26 @@ export default function BookingFlow({ initialCourt, m }: { initialCourt: string 
   const now = new Date(minute * 60_000);
   const today = clubToday(now, m);
   const dates = bookableDates(now, m);
-  const date = pickedDate && dates.includes(pickedDate) ? pickedDate : defaultDate(now, m);
+  const date = pickedDate && dates.includes(pickedDate) ? pickedDate : defaultDate(now, m, club.closeMinute);
+  const courts = club.courts.filter((c) => c.open);
+  const court = courts.find((c) => c.id === pickedCourt);
+  const courtId = court?.id ?? null;
   const availFor = (d: string, id: string): Avail => ({
-    taken: takenRanges(d, id),
+    taken: takenRanges(d, id, undefined, m),
+    hours: club,
     nowMinute: d === today ? clubNowMinutes(now, m) : null,
   });
   const avail = courtId ? availFor(date, courtId) : null;
   // Re-checked every render: an hour can start, or another tab can book it, while the page is open or hidden.
-  const selection = avail ? reconcileSelection(picked, avail) : null;
+  // While submitting, the hours are taken by this very booking, so keep showing it.
+  const selection = submitting ? picked : avail ? reconcileSelection(picked, avail) : null;
   const rows = avail ? timetableRows({ ...avail, selection }) : [];
   const courtRows = Object.fromEntries(
-    CLUB.courts.map((c) => [c.id, timetableRows({ ...availFor(date, c.id), selection: c.id === courtId ? selection : null })]),
+    courts.map((c) => [c.id, timetableRows({ ...availFor(date, c.id), selection: c.id === courtId ? selection : null })]),
   );
-  const court = CLUB.courts.find((c) => c.id === courtId);
   const length = selection ? selection.end - selection.start : 0;
-  const price = formatMoney(priceCentavos(length, m), m);
+  const total = selection ? priceFor(selection, club) : 0;
+  const price = formatMoney(total, m);
 
   const changeDayOrCourt = (d: string, id: string | null) => {
     setDate(d);
@@ -159,7 +156,7 @@ export default function BookingFlow({ initialCourt, m }: { initialCourt: string 
           <div className="mt-1 flex items-end justify-between lg:mt-4">
             <h1 className="font-serif text-[38px] leading-none tracking-[-0.02em] lg:text-[60px]">Book a court</h1>
             <p className="hidden pb-1 text-[15px] text-muted lg:block">
-              {formatMoney(priceCentavos(60, m), m)} per court, per hour · 1 hour minimum
+              {formatRate(club, m)} per court, per hour · 1 hour minimum
             </p>
           </div>
 
@@ -171,7 +168,7 @@ export default function BookingFlow({ initialCourt, m }: { initialCourt: string 
           <div className="mt-9 lg:mt-8 lg:grid lg:grid-cols-3 lg:items-start lg:gap-x-[33px]">
             <section>
               <StepHeading n="02">Pick a court</StepHeading>
-              <CourtPicker courts={CLUB.courts} rows={courtRows} value={courtId} onChange={(id) => changeDayOrCourt(date, id)} />
+              <CourtPicker courts={courts} rows={courtRows} value={courtId} onChange={(id) => changeDayOrCourt(date, id)} />
             </section>
 
             <section className="mt-9 lg:mt-0">
@@ -195,7 +192,7 @@ export default function BookingFlow({ initialCourt, m }: { initialCourt: string 
 
             <aside className="hidden lg:block">
               <h2 className="mb-[18px] text-[15px] font-semibold">Your booking</h2>
-              <BookingCard m={m} courtName={court?.name ?? null} date={date} selection={selection} mode="aside">
+              <BookingCard m={m} courtName={court?.name ?? null} date={date} selection={selection} price={total} mode="aside">
                 {continueButton("mt-5 h-14 w-full text-[16px]")}
               </BookingCard>
             </aside>
@@ -224,7 +221,7 @@ export default function BookingFlow({ initialCourt, m }: { initialCourt: string 
         <div className="lg:mt-6 lg:grid lg:grid-cols-[1fr_339px] lg:items-start lg:gap-x-12">
           <div className="lg:col-start-2 lg:row-start-1">
             <h1 className="mb-5 mt-1 font-serif text-[38px] leading-none tracking-[-0.02em] lg:hidden">Your booking</h1>
-            <BookingCard m={m} courtName={court.name} date={date} selection={selection} mode="details" onChange={() => setStep("pick")} />
+            <BookingCard m={m} courtName={court.name} date={date} selection={selection} price={total} mode="details" onChange={() => setStep("pick")} />
           </div>
 
           <section className="mt-11 lg:col-start-1 lg:row-start-1 lg:mt-0">

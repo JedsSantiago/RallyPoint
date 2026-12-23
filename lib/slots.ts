@@ -1,10 +1,9 @@
 import { CLUB } from './config'
-import { PH, type Market } from './market'
 
 /** Minutes from midnight; end is exclusive. */
 export type Range = { start: number; end: number }
 /** What is already taken on one court and day. nowMinute is null when the day isn't today. */
-export type Avail = { taken: Range[]; nowMinute: number | null }
+export type Avail = { taken: Range[]; nowMinute: number | null; hours?: { openMinute: number; closeMinute: number } }
 export type RowStatus = 'past' | 'booked' | 'selected' | 'free'
 export type Row = { start: number; end: number; status: RowStatus }
 
@@ -12,16 +11,16 @@ export const overlaps = (a: Range, b: Range): boolean => a.start < b.end && b.st
 
 const slotAt = (start: number): Range => ({ start, end: start + CLUB.slotMinutes })
 
-const isFree = (r: Range, { taken, nowMinute }: Avail): boolean =>
-  r.start >= CLUB.openMinute &&
-  r.end <= CLUB.closeMinute &&
+const isFree = (r: Range, { taken, nowMinute, hours = CLUB }: Avail): boolean =>
+  r.start >= hours.openMinute &&
+  r.end <= hours.closeMinute &&
   (nowMinute === null || r.start >= nowMinute) &&
   !taken.some(t => overlaps(r, t))
 
 /** One row per slot from opening to closing, with its status for the timetable. */
-export function timetableRows({ taken, nowMinute, selection }: Avail & { selection: Range | null }): Row[] {
+export function timetableRows({ taken, nowMinute, selection, hours = CLUB }: Avail & { selection: Range | null }): Row[] {
   const rows: Row[] = []
-  for (let s = CLUB.openMinute; s + CLUB.slotMinutes <= CLUB.closeMinute; s += CLUB.slotMinutes) {
+  for (let s = hours.openMinute; s + CLUB.slotMinutes <= hours.closeMinute; s += CLUB.slotMinutes) {
     const r = slotAt(s)
     const status: RowStatus =
       nowMinute !== null && s < nowMinute ? 'past'
@@ -58,6 +57,3 @@ export function tapHour(selection: Range | null, hourStart: number, a: Avail): R
 /** Keep the selection only while it is still free (after a date or court change). */
 export const reconcileSelection = (selection: Range | null, a: Avail): Range | null =>
   selection && isFree(selection, a) ? selection : null
-
-/** Flat rate × length. Integer centavos (or cents). */
-export const priceCentavos = (minutes: number, m: Market = PH): number => (m.rateCentsPerHour * minutes) / 60

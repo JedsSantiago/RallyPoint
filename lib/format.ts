@@ -1,8 +1,12 @@
 import { PH, type Market } from './market'
 
-/** 60000 → "₱600"; with the US market, 3500 → "$35" */
+/** 60000 → "₱600"; with the US market, 3500 → "$35". Shows cents only when there are some. */
 export const formatMoney = (cents: number, m: Market = PH): string =>
-  new Intl.NumberFormat(m.locale, { style: 'currency', currency: m.currency, maximumFractionDigits: 0 }).format(cents / 100)
+  new Intl.NumberFormat(m.locale, { style: 'currency', currency: m.currency, minimumFractionDigits: cents % 100 ? 2 : 0, maximumFractionDigits: 2 }).format(cents / 100)
+
+/** "₱600", or "₱600–₱700" when the day and night rates differ. */
+export const formatRate = (s: { dayRate: number; nightRate: number }, m: Market = PH): string =>
+  [...new Set([s.dayRate, s.nightRate])].sort((a, b) => a - b).map(r => formatMoney(r, m)).join('–')
 
 const parts = (minute: number) => {
   const m = minute % 1440
