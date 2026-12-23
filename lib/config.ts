@@ -6,7 +6,6 @@ export const CLUB = {
   slotMinutes: 60,
   minMinutes: 60, // no maximum: players can book as many free hours in a row as they like
   bookingWindowDays: 30,
-  rateCentavosPerHour: 60_000, // ₱600
   courts: [
     { id: 'c1', name: 'Court 1' },
     { id: 'c2', name: 'Court 2' },

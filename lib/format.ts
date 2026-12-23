@@ -1,7 +1,8 @@
-const peso = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP', maximumFractionDigits: 0 })
+import { PH, type Market } from './market'
 
-/** 60000 → "₱600" */
-export const formatPeso = (centavos: number): string => peso.format(centavos / 100)
+/** 60000 → "₱600"; with the US market, 3500 → "$35" */
+export const formatMoney = (cents: number, m: Market = PH): string =>
+  new Intl.NumberFormat(m.locale, { style: 'currency', currency: m.currency, maximumFractionDigits: 0 }).format(cents / 100)
 
 const parts = (minute: number) => {
   const m = minute % 1440
@@ -9,7 +10,7 @@ const parts = (minute: number) => {
   return { hm: `${h % 12 || 12}:${String(m % 60).padStart(2, '0')}`, period: h < 12 ? 'AM' : 'PM' }
 }
 
-/** Minutes from Manila midnight → "8:00 AM". 1440 is midnight, "12:00 AM". */
+/** Minutes from midnight → "8:00 AM". 1440 is midnight, "12:00 AM". */
 export function formatTime(minute: number): string {
   const { hm, period } = parts(minute)
   return `${hm} ${period}`
@@ -27,7 +28,7 @@ export function formatDuration(minutes: number): string {
   return `${h} ${h === 1 ? 'hr' : 'hrs'}`
 }
 
-// Dates are Manila calendar dates as "YYYY-MM-DD"; format them as UTC so the device timezone can't shift the day.
+// Dates are the club's calendar dates as "YYYY-MM-DD"; format them as UTC so the device timezone can't shift the day.
 const utc = (date: string) => new Date(`${date}T00:00:00Z`)
 const fmt = (opts: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-US', { ...opts, timeZone: 'UTC' })
 const shortDate = fmt({ month: 'short', day: 'numeric' })

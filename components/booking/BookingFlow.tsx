@@ -13,9 +13,10 @@ import { ArrowLeft, ArrowRight } from "@/components/icons";
 import Logo from "@/components/Logo";
 import { saveBooking, takenRanges } from "@/lib/bookings";
 import { CLUB } from "@/lib/config";
-import { formatDuration, formatPeso, formatShortDate, formatSlot } from "@/lib/format";
+import { formatDuration, formatMoney, formatShortDate, formatSlot } from "@/lib/format";
 import type { Guest } from "@/lib/guest";
-import { bookableDates, defaultDate, manilaNowMinutes, manilaToday } from "@/lib/manila";
+import { bookableDates, clubNowMinutes, clubToday, defaultDate } from "@/lib/clock";
+import type { Market } from "@/lib/market";
 import { priceCentavos, reconcileSelection, tapHour, timetableRows, type Avail, type Range } from "@/lib/slots";
 
 export { BookingSkeleton };
@@ -40,7 +41,7 @@ function StepHeading({ n, children }: { n: string; children: React.ReactNode }) 
   );
 }
 
-export default function BookingFlow({ initialCourt }: { initialCourt: string | null }) {
+export default function BookingFlow({ initialCourt, m }: { initialCourt: string | null; m: Market }) {
   // The clock and localStorage only exist in the browser: skeleton on the server and during hydration.
   const minute = useSyncExternalStore(subscribeClock, currentMinute, () => 0);
   const [pickedDate, setDate] = useState<string | null>(null);
@@ -65,12 +66,12 @@ export default function BookingFlow({ initialCourt }: { initialCourt: string | n
   if (!minute) return <BookingSkeleton />;
 
   const now = new Date(minute * 60_000);
-  const today = manilaToday(now);
-  const dates = bookableDates(now);
-  const date = pickedDate && dates.includes(pickedDate) ? pickedDate : defaultDate(now);
+  const today = clubToday(now, m);
+  const dates = bookableDates(now, m);
+  const date = pickedDate && dates.includes(pickedDate) ? pickedDate : defaultDate(now, m);
   const availFor = (d: string, id: string): Avail => ({
     taken: takenRanges(d, id),
-    nowMinute: d === today ? manilaNowMinutes(now) : null,
+    nowMinute: d === today ? clubNowMinutes(now, m) : null,
   });
   const avail = courtId ? availFor(date, courtId) : null;
   // Re-checked every render: an hour can start, or another tab can book it, while the page is open or hidden.
@@ -81,7 +82,7 @@ export default function BookingFlow({ initialCourt }: { initialCourt: string | n
   );
   const court = CLUB.courts.find((c) => c.id === courtId);
   const length = selection ? selection.end - selection.start : 0;
-  const price = formatPeso(priceCentavos(length));
+  const price = formatMoney(priceCentavos(length, m), m);
 
   const changeDayOrCourt = (d: string, id: string | null) => {
     setDate(d);
@@ -98,13 +99,13 @@ export default function BookingFlow({ initialCourt }: { initialCourt: string | n
   const confirm = (guest: Guest) => {
     if (!courtId || !selection) return;
     setSubmitting(true);
-    const res = saveBooking({ courtId, date, ...selection, guest });
+    const res = saveBooking({ courtId, date, ...selection, guest }, undefined, undefined, m);
     if (res.ok) {
       // Next keeps this page alive (hidden) after navigating away and restores its state on return.
       // Reset in the same transition as the navigation so "Book another court" opens a fresh picker
       // on the same date and court, without flashing the picker before the confirmation shows.
       startTransition(() => {
-        router.push(`/book/confirmed?id=${res.booking.id}`);
+        router.push(`${m.base}/book/confirmed?id=${res.booking.id}`);
         setStep("pick");
         setSelection(null);
         setSubmitting(false);
@@ -138,11 +139,11 @@ export default function BookingFlow({ initialCourt }: { initialCourt: string | n
   return (
     <main className="mx-auto w-full max-w-[1200px] px-5 pb-40 lg:px-6 lg:pb-24">
       <header className="flex h-16 items-center justify-between lg:h-[84px]">
-        <Link href="/" className="flex items-center gap-2.5">
+        <Link href={m.base || "/"} className="flex items-center gap-2.5">
           <ArrowLeft className="size-[18px] lg:hidden" />
           <Logo className="text-[20px] lg:text-[26px]" ballClassName="hidden size-5 lg:block" />
         </Link>
-        <Link href="/" className="hidden items-center gap-2 text-[15px] hover:text-olive lg:flex">
+        <Link href={m.base || "/"} className="hidden items-center gap-2 text-[15px] hover:text-olive lg:flex">
           <ArrowLeft className="size-4" /> Back to home
         </Link>
       </header>
@@ -158,7 +159,7 @@ export default function BookingFlow({ initialCourt }: { initialCourt: string | n
           <div className="mt-1 flex items-end justify-between lg:mt-4">
             <h1 className="font-serif text-[38px] leading-none tracking-[-0.02em] lg:text-[60px]">Book a court</h1>
             <p className="hidden pb-1 text-[15px] text-muted lg:block">
-              {formatPeso(priceCentavos(60))} per court, per hour · 1 hour minimum
+              {formatMoney(priceCentavos(60, m), m)} per court, per hour · 1 hour minimum
             </p>
           </div>
 
@@ -194,7 +195,7 @@ export default function BookingFlow({ initialCourt }: { initialCourt: string | n
 
             <aside className="hidden lg:block">
               <h2 className="mb-[18px] text-[15px] font-semibold">Your booking</h2>
-              <BookingCard courtName={court?.name ?? null} date={date} selection={selection} mode="aside">
+              <BookingCard m={m} courtName={court?.name ?? null} date={date} selection={selection} mode="aside">
                 {continueButton("mt-5 h-14 w-full text-[16px]")}
               </BookingCard>
             </aside>
@@ -223,7 +224,7 @@ export default function BookingFlow({ initialCourt }: { initialCourt: string | n
         <div className="lg:mt-6 lg:grid lg:grid-cols-[1fr_339px] lg:items-start lg:gap-x-12">
           <div className="lg:col-start-2 lg:row-start-1">
             <h1 className="mb-5 mt-1 font-serif text-[38px] leading-none tracking-[-0.02em] lg:hidden">Your booking</h1>
-            <BookingCard courtName={court.name} date={date} selection={selection} mode="details" onChange={() => setStep("pick")} />
+            <BookingCard m={m} courtName={court.name} date={date} selection={selection} mode="details" onChange={() => setStep("pick")} />
           </div>
 
           <section className="mt-11 lg:col-start-1 lg:row-start-1 lg:mt-0">
@@ -231,7 +232,7 @@ export default function BookingFlow({ initialCourt }: { initialCourt: string | n
               <ArrowLeft className="size-4" /> Change time
             </button>
             <h2 className="font-serif text-[28px] leading-none tracking-[-0.02em] lg:mt-3 lg:text-[56px]">Your details</h2>
-            <GuestForm onSubmit={confirm} submitting={submitting} />
+            <GuestForm country={m.phone} onSubmit={confirm} submitting={submitting} />
             <div className="mt-7 lg:mt-8 lg:flex lg:items-center lg:gap-5">
               <button
                 type="submit"

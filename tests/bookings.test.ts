@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest'
 import { seedTaken, takenRanges, saveBooking, getBooking } from '../lib/bookings'
-import { bookableDates } from '../lib/manila'
+import { bookableDates } from '../lib/clock'
 import { CLUB } from '../lib/config'
+import { US } from '../lib/market'
 
 const mem = () => { const m = new Map<string, string>(); return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) } }
 const guest = { name: 'Ana Cruz', mobile: '+639171234567', email: 'ana@example.com' }
@@ -49,6 +50,13 @@ it('accepts bookings longer than 3 hours', () => {
   const res = saveBooking({ courtId: c, date: d, start: 480, end: 780, guest }, mem(), NOW) // 8 AM–1 PM, 5 hrs
   if (!res.ok) throw new Error(res.error)
   expect(res.booking.priceCentavos).toBe(300000)
+})
+it('prices US bookings in cents', () => {
+  const now = new Date()
+  const d = bookableDates(now, US)[1]
+  const start = Array.from({ length: 16 }, (_, i) => 480 + i * 60).find(t => !seedTaken(d, 'c1').some(r => r.start === t))!
+  const res = saveBooking({ courtId: 'c1', date: d, start, end: start + 60, guest }, mem(), now, US)
+  expect(res.ok && res.booking.priceCentavos).toBe(3500)
 })
 it('survives corrupt storage', () => {
   const s = mem(); s.setItem('pb-poc-bookings', 'not json')

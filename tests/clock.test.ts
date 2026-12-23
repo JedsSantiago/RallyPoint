@@ -1,11 +1,11 @@
 import { expect, it } from 'vitest'
-import { manilaToday, manilaNowMinutes, addDays, bookableDates, defaultDate } from '../lib/manila'
+import { clubToday, clubNowMinutes, addDays, bookableDates, defaultDate } from '../lib/clock'
 const at = (iso: string) => new Date(iso)
 
 it('uses the Manila calendar date, not the device date', () => {
-  expect(manilaToday(at('2026-12-09T15:59:00Z'))).toBe('2026-12-09') // 11:59 PM Manila
-  expect(manilaToday(at('2026-12-09T16:30:00Z'))).toBe('2026-12-10') // 12:30 AM Manila
-  expect(manilaNowMinutes(at('2026-12-09T13:15:00Z'))).toBe(21 * 60 + 15)
+  expect(clubToday(at('2026-12-09T15:59:00Z'))).toBe('2026-12-09') // 11:59 PM Manila
+  expect(clubToday(at('2026-12-09T16:30:00Z'))).toBe('2026-12-10') // 12:30 AM Manila
+  expect(clubNowMinutes(at('2026-12-09T13:15:00Z'))).toBe(21 * 60 + 15)
 })
 it('adds days across month and year ends', () => {
   expect(addDays('2026-12-31', 1)).toBe('2027-01-01')

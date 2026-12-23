@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import { validateGuest, type Guest } from "@/lib/guest";
+import type { Market } from "@/lib/market";
 
-type Props = { onSubmit(g: Guest): void; submitting: boolean };
+type Props = { country: Market["phone"]; onSubmit(g: Guest): void; submitting: boolean };
 
 const fields = [
   { key: "name", label: "Full name", type: "text", autoComplete: "name", inputMode: undefined, placeholder: "", wide: true },
@@ -12,7 +13,7 @@ const fields = [
 ] as const;
 
 /** Guest details form (id="guest-form" so a submit button outside it can submit it). */
-export default function GuestForm({ onSubmit, submitting }: Props) {
+export default function GuestForm({ country, onSubmit, submitting }: Props) {
   const [values, setValues] = useState<Guest>({ name: "", mobile: "", email: "" });
   const [errors, setErrors] = useState<Partial<Record<keyof Guest, string>>>({});
 
@@ -23,7 +24,7 @@ export default function GuestForm({ onSubmit, submitting }: Props) {
       className="mt-5 grid gap-y-[22px] lg:mt-8 lg:grid-cols-2 lg:gap-x-[19px] lg:gap-y-5"
       onSubmit={(e) => {
         e.preventDefault();
-        const r = validateGuest(values);
+        const r = validateGuest(values, country);
         if (r.ok) onSubmit(r.guest);
         else setErrors(r.errors);
       }}
@@ -38,7 +39,7 @@ export default function GuestForm({ onSubmit, submitting }: Props) {
             type={f.type}
             inputMode={f.inputMode}
             autoComplete={f.autoComplete}
-            placeholder={f.placeholder}
+            placeholder={f.key === "mobile" && country === "US" ? "(212) 555-0123" : f.placeholder}
             value={values[f.key]}
             disabled={submitting}
             aria-invalid={!!errors[f.key]}

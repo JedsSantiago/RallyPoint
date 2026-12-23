@@ -148,6 +148,22 @@ try {
     check('"Book this court" opens that court on a second visit', first === 'Court 1' && (await js('return T.pressedCourt()')) === 'Court 3', { first, second: await js('return T.pressedCourt()') })
   })
 
+  await scenario('US version', async () => {
+    await go('/us')
+    const landing = await js('return document.body.innerText')
+    check('/us landing shows dollars, no pesos', landing.includes('$35 / court / hour') && !landing.includes('₱'), landing)
+    await js(`[...document.querySelectorAll('section a')].find((a) => a.textContent.trim() === 'Book a court').click()`)
+    await waitFor(`location.pathname === '/us/book' && ${pickerReady}`)
+    const us = await js(`await T.pickDate(2); await T.court('Court 2'); const i = T.status().indexOf('free'); await T.tap(i); const bar = T.bar();
+      await T.click('Continue'); const placeholder = document.getElementById('mobile').placeholder;
+      T.fill('name', 'Ann Lee'); T.fill('mobile', '(212) 555-0123'); T.fill('email', 'ann@example.com'); await T.wait(); await T.click('Confirm booking'); return { bar, placeholder }`)
+    await waitFor(`location.pathname === '/us/book/confirmed' && document.querySelector('h1')`)
+    const done = await js(`return document.querySelector('main:not([hidden])').innerText`)
+    const links = await js(`return [...document.querySelectorAll('main:not([hidden]) a')].filter((a) => a.offsetParent).map((a) => a.getAttribute('href'))`)
+    check('US booking stays in dollars through to the ticket', us.bar.includes('$35') && us.placeholder === '(212) 555-0123' && done.includes('$35') && !done.includes('₱'), { us, done })
+    check('US pages link only to US pages', links.length > 0 && links.every((h) => h.startsWith('/us')), links)
+  })
+
   await scenario('clock moves on', async () => {
     await go('/')
     // Page clock → 10:50 AM Manila today, before the booking page first mounts.

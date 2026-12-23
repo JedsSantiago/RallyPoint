@@ -1,6 +1,7 @@
 import { CLUB } from './config'
+import { PH, type Market } from './market'
 
-/** Minutes from Manila midnight; end is exclusive. */
+/** Minutes from midnight; end is exclusive. */
 export type Range = { start: number; end: number }
 /** What is already taken on one court and day. nowMinute is null when the day isn't today. */
 export type Avail = { taken: Range[]; nowMinute: number | null }
@@ -58,5 +59,5 @@ export function tapHour(selection: Range | null, hourStart: number, a: Avail): R
 export const reconcileSelection = (selection: Range | null, a: Avail): Range | null =>
   selection && isFree(selection, a) ? selection : null
 
-/** Flat rate × length. Integer centavos. */
-export const priceCentavos = (minutes: number): number => (CLUB.rateCentavosPerHour * minutes) / 60
+/** Flat rate × length. Integer centavos (or cents). */
+export const priceCentavos = (minutes: number, m: Market = PH): number => (m.rateCentsPerHour * minutes) / 60

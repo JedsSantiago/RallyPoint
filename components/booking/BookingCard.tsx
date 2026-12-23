@@ -1,8 +1,10 @@
 import CourtArt from "@/components/CourtArt";
-import { formatDuration, formatLongDate, formatPeso, formatSlot } from "@/lib/format";
+import { formatDuration, formatLongDate, formatMoney, formatSlot } from "@/lib/format";
+import type { Market } from "@/lib/market";
 import { priceCentavos, type Range } from "@/lib/slots";
 
 type Props = {
+  m: Market;
   courtName: string | null;
   date: string;
   selection: Range | null;
@@ -13,7 +15,7 @@ type Props = {
 };
 
 /** Court art, court and date, then Time / Length / Total. */
-export default function BookingCard({ courtName, date, selection, mode, onChange, children }: Props) {
+export default function BookingCard({ m, courtName, date, selection, mode, onChange, children }: Props) {
   const length = selection ? selection.end - selection.start : 0;
   const details = mode === "details";
   return (
@@ -51,7 +53,7 @@ export default function BookingCard({ courtName, date, selection, mode, onChange
         </div>
         <div className="flex h-[52px] items-center justify-between">
           <dt className="text-muted">Total</dt>
-          <dd className="font-serif text-[26px]">{selection ? formatPeso(priceCentavos(length)) : "—"}</dd>
+          <dd className="font-serif text-[26px]">{selection ? formatMoney(priceCentavos(length, m), m) : "—"}</dd>
         </div>
       </dl>
       {children}

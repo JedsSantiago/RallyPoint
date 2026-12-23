@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import BookingFlow, { BookingSkeleton } from "@/components/booking/BookingFlow";
 import { CLUB } from "@/lib/config";
-import BookingFlow, { BookingSkeleton } from "./BookingFlow";
+import { PH } from "@/lib/market";
 
 export const metadata: Metadata = { title: `Book a court · ${CLUB.name}` };
 
 async function Flow({ searchParams }: Pick<PageProps<"/book">, "searchParams">) {
   const { court } = await searchParams;
-  return <BookingFlow initialCourt={typeof court === "string" ? court : null} />;
+  return <BookingFlow m={PH} initialCourt={typeof court === "string" ? court : null} />;
 }
 
 export default function Page({ searchParams }: PageProps<"/book">) {

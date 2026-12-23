@@ -1,9 +1,11 @@
 import { expect, it } from 'vitest'
-import { formatPeso, formatTime, formatSlot, formatDuration, formatDateLabel, formatLongDate } from '../lib/format'
+import { US } from '../lib/market'
+import { formatMoney, formatTime, formatSlot, formatDuration, formatDateLabel, formatLongDate } from '../lib/format'
 
 it('formats pesos from integer centavos', () => {
-  expect(formatPeso(60000)).toBe('₱600')
-  expect(formatPeso(180000)).toBe('₱1,800')
+  expect(formatMoney(60000)).toBe('₱600')
+  expect(formatMoney(180000)).toBe('₱1,800')
+  expect(formatMoney(3500, US)).toBe('$35')
 })
 it('formats minutes-from-midnight as 12-hour time, 1440 = midnight', () => {
   expect(formatTime(480)).toBe('8:00 AM')

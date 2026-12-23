@@ -1,6 +1,7 @@
 import { CLUB } from './config'
 import type { Guest } from './guest'
-import { bookableDates, manilaNowMinutes, manilaToday } from './manila'
+import { bookableDates, clubNowMinutes, clubToday } from './clock'
+import { PH, type Market } from './market'
 import { overlaps, priceCentavos, type Range } from './slots'
 
 export type Booking = Range & { id: string; courtId: string; date: string; guest: Guest; priceCentavos: number; createdAt: string }
@@ -45,12 +46,13 @@ export function saveBooking(
   input: Range & { courtId: string; date: string; guest: Guest },
   store: KV = globalThis.localStorage,
   now: Date = new Date(),
+  m: Market = PH,
 ): { ok: true; booking: Booking } | { ok: false; error: 'taken' | 'invalid' } {
   const { courtId, date, start, end, guest } = input
   const valid =
     CLUB.courts.some(c => c.id === courtId) &&
-    bookableDates(now).includes(date) &&
-    (date !== manilaToday(now) || start >= manilaNowMinutes(now)) && // no hours that already started
+    bookableDates(now, m).includes(date) &&
+    (date !== clubToday(now, m) || start >= clubNowMinutes(now, m)) && // no hours that already started
 
     (start - CLUB.openMinute) % CLUB.slotMinutes === 0 &&
     start >= CLUB.openMinute &&
@@ -62,7 +64,7 @@ export function saveBooking(
 
   const booking: Booking = {
     id: newId(), courtId, date, start, end, guest,
-    priceCentavos: priceCentavos(end - start), // computed here, never taken from the caller
+    priceCentavos: priceCentavos(end - start, m), // computed here, never taken from the caller
     createdAt: new Date().toISOString(),
   }
   store.setItem(KEY, JSON.stringify([...readSaved(store), booking]))
